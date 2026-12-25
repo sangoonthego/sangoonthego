@@ -7,14 +7,21 @@ const config=json('config.json'), data=json('data.json'), icons=json('assets/tec
 const font=fs.readFileSync(path.join(dir,'assets/font.woff.b64'),'utf8').trim();
 const out=path.join(dir,'cards');fs.mkdirSync(out,{recursive:true});
 const W=1200;
+// Charcoal in dark mode, warm ash in light mode; restrained amber is the only saturated accent.
 const themes={
- dark:{bg:'#10141d',panel:'#151c29',panel2:'#121a27',line:'#29384b',ink:'#edf2fa',muted:'#a2afc2',subtle:'#728499',cyan:'#57c9ed',amber:'#f0b358',green:'#61d5a3',violet:'#91aaff',cells:['#1b2637','#254762','#317ca0','#4bb8db','#8de0ff'],glow:'#263449',shine:'#e7f8ff'},
- light:{bg:'#f9fbfd',panel:'#edf3f8',panel2:'#f3f7fa',line:'#c5d6e4',ink:'#152c40',muted:'#486079',subtle:'#637d92',cyan:'#08799e',amber:'#ae680d',green:'#27895f',violet:'#566ab0',cells:['#dbe6ee','#accbdd','#6fb0cc','#3197bb','#087fa7'],glow:'#e2eef8',shine:'#ffffff'}
+ dark:{bg:'#161616',panel:'#202020',panel2:'#191919',line:'#393735',ink:'#e8e6e1',muted:'#b1aea7',subtle:'#8c8983',accent:'#c8c4bb',amber:'#d5a45e',status:'#b7bdb3',cells:['#252525','#474541','#716e68','#aaa69e','#e0dcd4'],languages:['#c8c4bb','#77746e','#e8e6e1','#d5a45e','#4d4b48','#9b9891'],shine:'#f3efe7'},
+ light:{bg:'#f5f3ef',panel:'#eae7e2',panel2:'#f0ede8',line:'#c9c5be',ink:'#292826',muted:'#55524e',subtle:'#6f6b64',accent:'#514f49',amber:'#89561d',status:'#535b50',cells:['#e5e1db','#c5c0b8','#9b968e','#6a6761','#3d3b37'],languages:['#514f49','#99958c','#292826','#89561d','#c5c0b8','#77736c'],shine:'#fffaf0'}
 };
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
 const cut=(s,n)=>String(s??'').length>n?String(s).slice(0,n-1)+'…':String(s??'');
 const R=(x,y,w,h,fill,rx=0,stroke='none',extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" ${extra}/>`;
 const L=(x1,y1,x2,y2,c,sw=1,extra='')=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${sw}" fill="none" ${extra}/>`;
+// Preserve the original pixel portrait's local contrast; gently desaturate into warm graphite.
+const charcoalPixel=hex=>{
+ const [r,g,b]=hex.slice(1).match(/../g).map(v=>parseInt(v,16));
+ const l=.2126*r+.7152*g+.0722*b;
+ return '#'+[r,g,b].map((v,i)=>Math.max(0,Math.min(255,Math.round(l*.87+v*.13+[2,1,-2][i]))).toString(16).padStart(2,'0')).join('');
+};
 const C=(x,y,r,fill,extra='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
 const T=(x,y,str,t,size=22,fill=t.ink,anchor='start')=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}">${esc(str)}</text>`;
 const G=(s,cls='enter',delay=0)=>`<g class="${cls}" style="--d:${delay.toFixed(2)}s">${s}</g>`;
@@ -31,7 +38,7 @@ const sprite=(x,y,t,kind='grid')=>{
   project:['01110','11011','10001','11011','01110'],
   code:['01010','10001','10101','10001','01010']
  };
- return (maps[kind]??maps.grid).map((r,i)=>[...r].map((v,j)=>v==='1'?R(x+j*5,y+i*5,4,4,t.cyan,1):'').join('')).join('');
+ return (maps[kind]??maps.grid).map((r,i)=>[...r].map((v,j)=>v==='1'?R(x+j*5,y+i*5,4,4,t.accent,1):'').join('')).join('');
 };
 const heading=(label,t,kind='grid',right='',x=30,y=39,w=W)=>{
  let s=sprite(x,y-21,t,kind)+T(x+39,y,label,t,28,t.ink);
@@ -69,21 +76,21 @@ const glyphs={
 function header(t){
  const h=364;let body=P(0,0,W,h,t);
  let defs='<clipPath id="panel"><rect x="1" y="1" width="1198" height="362" rx="15"/></clipPath>'+ 
- `<radialGradient id="ambient" cx="94%" cy="0%" r="80%"><stop stop-color="${t.amber}" stop-opacity=".13"/><stop offset=".57" stop-color="${t.cyan}" stop-opacity=".04"/><stop offset="1" stop-color="${t.bg}" stop-opacity="0"/></radialGradient><linearGradient id="shine"><stop stop-color="${t.shine}" stop-opacity="0"/><stop offset=".5" stop-color="${t.shine}" stop-opacity=".96"/><stop offset="1" stop-color="${t.shine}" stop-opacity="0"/></linearGradient>`;
+ `<radialGradient id="ambient" cx="94%" cy="0%" r="80%"><stop stop-color="${t.amber}" stop-opacity=".13"/><stop offset=".57" stop-color="${t.accent}" stop-opacity=".04"/><stop offset="1" stop-color="${t.bg}" stop-opacity="0"/></radialGradient><linearGradient id="shine"><stop stop-color="${t.shine}" stop-opacity="0"/><stop offset=".5" stop-color="${t.shine}" stop-opacity=".96"/><stop offset="1" stop-color="${t.shine}" stop-opacity="0"/></linearGradient>`;
  body+=R(1,1,1198,362,'url(#ambient)',15);
  const px=35,py=35,step=7.15;
  body+=R(px-9,py-9,304,304,t.panel,8,t.line);
  const bands=Array.from({length:20},()=>[]);
- avatar.pixels.forEach((color,i)=>{const x=i%40,y=Math.floor(i/40);bands[Math.floor((x+y)/4)].push(R(px+x*step,py+y*step,step-.7,step-.7,color,1));});
+ avatar.pixels.forEach((color,i)=>{const x=i%40,y=Math.floor(i/40);bands[Math.floor((x+y)/4)].push(R(px+x*step,py+y*step,step-.7,step-.7,charcoalPixel(color),1));});
  body+=bands.map((b,i)=>G(b.join(''),'pixel',.02*i)).join('');
- defs+=`<clipPath id="avatar-mask"><rect x="${px}" y="${py}" width="${40*step}" height="${40*step}"/></clipPath><linearGradient id="avatar-scan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${t.cyan}" stop-opacity="0"/><stop offset=".5" stop-color="${t.shine}" stop-opacity=".45"/><stop offset="1" stop-color="${t.cyan}" stop-opacity="0"/></linearGradient>`;
+ defs+=`<clipPath id="avatar-mask"><rect x="${px}" y="${py}" width="${40*step}" height="${40*step}"/></clipPath><linearGradient id="avatar-scan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${t.accent}" stop-opacity="0"/><stop offset=".5" stop-color="${t.shine}" stop-opacity=".45"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></linearGradient>`;
  body+=`<g clip-path="url(#avatar-mask)"><rect class="scan" x="${px}" y="${py}" width="${40*step}" height="36" fill="url(#avatar-scan)" opacity="0"/></g>`;
  const corners=[[px-4,py-4,1,1],[px+40*step+2,py-4,-1,1],[px-4,py+40*step+2,1,-1],[px+40*step+2,py+40*step+2,-1,-1]];
- corners.forEach(([x,y,sx,sy])=>body+=L(x,y,x+sx*18,y,t.cyan,2)+L(x,y,x,y+sy*18,t.cyan,2));
+ corners.forEach(([x,y,sx,sy])=>body+=L(x,y,x+sx*18,y,t.accent,2)+L(x,y,x,y+sy*18,t.accent,2));
  body+=T(px+143,342,'40 × 40 · GitHub avatar',t,15,t.muted,'middle');
  const tx=368;
- body+=C(tx,50,4.5,t.amber)+C(tx+15,50,4.5,t.cyan)+C(tx+30,50,4.5,t.cells[2])+T(tx+48,57,'>_',t,21,t.amber)+T(tx+93,57,'@'+config.username,t,22,t.muted)+R(tx+300,39,9,23,t.cyan,2,'none','class="cursor"');
- body+=R(1001,31,164,36,t.panel,18,t.line)+C(1020,49,5,t.green,'class="beacon"')+T(1034,55,'UTC+7',t,17,t.muted)+T(1151,55,'VN',t,17,t.cyan,'end');
+ body+=C(tx,50,4.5,t.amber)+C(tx+15,50,4.5,t.accent)+C(tx+30,50,4.5,t.cells[2])+T(tx+48,57,'>_',t,21,t.amber)+T(tx+93,57,'@'+config.username,t,22,t.muted)+R(tx+300,39,9,23,t.accent,2,'none','class="cursor"');
+ body+=R(1001,31,164,36,t.panel,18,t.line)+C(1020,49,5,t.status,'class="beacon"')+T(1034,55,'UTC+7',t,17,t.muted)+T(1151,55,'VN',t,17,t.accent,'end');
  const cell=25, gridX=tx,gridY=89;
  let mask='',led='';
  [...config.name].forEach((ch,k)=>(glyphs[ch]??glyphs.O).forEach((row,r)=>[...row].forEach((v,c)=>{
@@ -93,7 +100,7 @@ function header(t){
  })));
  defs+='<clipPath id="lit-pixels">'+mask+'</clipPath>';
  body+=G(led,'pixel',.12)+`<g clip-path="url(#lit-pixels)"><rect class="shimmer" x="160" y="80" width="260" height="190" fill="url(#shine)" transform="skewX(-10)"/></g>`;
- body+=G(T(tx,302,config.role.replace('•','·'),t,27,t.ink)+L(tx,316,1165,316,t.line)+T(tx,344,'Vietnam  /  Software & creative intelligence',t,18,t.muted)+T(1165,344,'github.com/sangoonthego ↗',t,16,t.cyan,'end'),'enter',.3);
+ body+=G(T(tx,302,config.role.replace('•','·'),t,27,t.ink)+L(tx,316,1165,316,t.line)+T(tx,344,'Vietnam  /  Software & creative intelligence',t,18,t.muted)+T(1165,344,'github.com/sangoonthego ↗',t,16,t.accent,'end'),'enter',.3);
  return frame(W,h,t,body,'SANGO — '+config.role,defs);
 }
 function focus(t){
@@ -101,12 +108,12 @@ function focus(t){
  s+=heading('Current focus',t,'terminal','',25,43,a)+heading('Working principles',t,'spark','',b+25,43,a);
  // A small original terminal illustration adds a focal point without overwhelming content.
  s+=R(29,67,169,143,t.panel,10,t.line)+R(42,82,143,112,t.panel2,6,t.line);
- s+=C(54,94,3,t.amber)+C(64,94,3,t.cyan)+C(74,94,3,t.cells[2])+L(42,104,185,104,t.line);
- s+=T(53,129,'> research',t,13,t.cyan)+T(53,148,'> build',t,13,t.ink)+T(53,167,'> iterate',t,13,t.muted)+R(143,155,7,13,t.cyan,1,'none','class="cursor"');
+ s+=C(54,94,3,t.amber)+C(64,94,3,t.accent)+C(74,94,3,t.cells[2])+L(42,104,185,104,t.line);
+ s+=T(53,129,'> research',t,13,t.accent)+T(53,148,'> build',t,13,t.ink)+T(53,167,'> iterate',t,13,t.muted)+R(143,155,7,13,t.accent,1,'none','class="cursor"');
  const focusRows=[['BUILD','Recut'],['EXPLORE','Applied AI'],['ENGINEER','Reliable software']];
- focusRows.forEach(([key,value],i)=>{const y=89+i*47;s+=G(T(221,y,key,t,14,t.cyan)+T(221,y+22,value,t,19,t.ink),'enter',.07*i)});
+ focusRows.forEach(([key,value],i)=>{const y=89+i*47;s+=G(T(221,y,key,t,14,t.accent)+T(221,y+22,value,t,19,t.ink),'enter',.07*i)});
  const steps=[['01','Understand the problem'],['02','Structure the system'],['03','Experiment with evidence'],['04','Iterate what works']];
- steps.forEach(([n,v],i)=>{const y=91+i*40;s+=G(R(b+30,y-16,4,22,i===0?t.amber:i===3?t.green:t.cyan,1)+T(b+47,y,n,t,16,i===0?t.amber:t.cyan)+T(b+92,y,v,t,21,t.ink),'enter',.09*i)});
+ steps.forEach(([n,v],i)=>{const y=91+i*40;s+=G(R(b+30,y-16,4,22,i===0?t.amber:i===3?t.status:t.accent,1)+T(b+47,y,n,t,16,i===0?t.amber:t.accent)+T(b+92,y,v,t,21,t.ink),'enter',.09*i)});
  return frame(W,h,t,s,'Current focus and research-driven working principles');
 }
 function commits(t){
@@ -145,7 +152,7 @@ function stats(t){
   s+=G(filled.join(''),'build',i*.07)+T(x+32,90,v??'—',t,30,k==='commits'?t.amber:t.ink,'middle')+T(x+32,288,label,t,17,t.muted,'middle');
  });
  s+=T(28,316,'Log bars · activity: 365d · stars/repos: public',t,13,t.subtle);
- const lg=data.languages??[],colors=t===themes.dark?['#57c9ed','#9be0fb','#397da4','#f0b358','#91aaff','#a2afc2']:['#08799e','#72b9d3','#526bb4','#ae680d','#8293c8','#71889a'];
+ const lg=data.languages??[],colors=t.languages;
  if(lg.length){
   const raw=lg.map(l=>Math.max(0,l.percent)),round=raw.map(Math.floor);
   let rem=100-round.reduce((a,b)=>a+b,0);
@@ -175,7 +182,7 @@ function calendar(t){
  ['Sun','Wed','Sat'].forEach((v,i)=>s+=T(23,y+11+i*51,v,t,12,t.subtle));
  s+=L(851,78,851,225,t.line);
  const values=[['Contributions',st?.total],['Current streak',st?st.current+'d':null],['Longest streak',st?st.longest+'d':null]];
- values.forEach(([l,v],i)=>{const yy=103+i*49;s+=T(877,yy,l,t,18,t.muted)+T(1168,yy,v??'—',t,26,i===0?t.ink:t.cyan,'end')});
+ values.forEach(([l,v],i)=>{const yy=103+i*49;s+=T(877,yy,l,t,18,t.muted)+T(1168,yy,v??'—',t,26,i===0?t.ink:t.accent,'end')});
  s+=T(66,241,'Less',t,14,t.muted);t.cells.forEach((p,i)=>s+=R(115+i*19,229,15,15,p,2));s+=T(216,241,'More',t,14,t.muted)+T(1168,249,days.length?days[0].date+' — '+days.at(-1).date:'',t,13,t.subtle,'end');
  return frame(W,h,t,s,'Contribution calendar and streaks');
 }
@@ -183,7 +190,7 @@ function rhythm(t){
  const h=277,days=data.days??[],st=streaks(days);let s=P(0,0,W,h,t)+heading('Coding rhythm',t,'pulse',st?'Active '+st.active+'/'+days.length+' days · '+(st.total/days.length).toFixed(1)+'/day':'');
  const weekday=Array(7).fill(0),months=new Map();
  days.forEach(d=>{const dt=new Date(d.date+'T00:00:00Z'),idx=(dt.getUTCDay()+6)%7;weekday[idx]+=d.count;const k=d.date.slice(0,7);months.set(k,(months.get(k)||0)+d.count)});
- s+=T(32,87,'CONTRIBUTIONS BY WEEKDAY',t,15,t.cyan)+T(552,87,'MONTHLY MOMENTUM',t,15,t.cyan)+L(525,81,525,250,t.line);
+ s+=T(32,87,'CONTRIBUTIONS BY WEEKDAY',t,15,t.accent)+T(552,87,'MONTHLY MOMENTUM',t,15,t.accent)+L(525,81,525,250,t.line);
  const wm=Math.max(1,...weekday),mm=Math.max(1,...months.values());
  weekday.forEach((v,i)=>{const xx=40+i*67,hh=v?Math.max(5,v/wm*115):0; s+=R(xx,110,42,115,t.panel,4,t.line)+G(R(xx,225-hh,42,hh,v===wm?t.amber:t.cells[3],4),'build',i*.07)+T(xx+21,104,v,t,14,t.muted,'middle')+T(xx+21,249,['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i],t,13,t.muted,'middle')});
  const list=[...months.entries()].slice(-12); const colW=608/Math.max(list.length,1);
@@ -192,8 +199,8 @@ function rhythm(t){
 }
 function spotlight(t){
  const list=(data.spotlight??[]).slice(0,4),h=75+Math.max(1,list.length)*52;let s=P(0,0,W,h,t)+heading('Pull request spotlight',t,'graph','Public PRs · recent');
- list.forEach((p,i)=>{const y=94+i*52;const color=p.state==='MERGED'?t.green:p.state==='OPEN'?t.amber:t.muted;
- s+=G(C(40,y-6,5,color)+T(58,y,cut(p.repo.split('/').at(-1),26),t,20,t.cyan)+T(325,y,'#'+p.number+' '+cut(p.title,53),t,19,t.ink)+T(1166,y,p.state,t,15,color,'end'),'enter',.08*i);
+ list.forEach((p,i)=>{const y=94+i*52;const color=p.state==='MERGED'?t.status:p.state==='OPEN'?t.amber:t.muted;
+ s+=G(C(40,y-6,5,color)+T(58,y,cut(p.repo.split('/').at(-1),26),t,20,t.accent)+T(325,y,'#'+p.number+' '+cut(p.title,53),t,19,t.ink)+T(1166,y,p.state,t,15,color,'end'),'enter',.08*i);
  if(i<list.length-1)s+=L(30,y+18,1170,y+18,t.line);
  });if(!list.length)s+=T(36,102,'No public PR data available.',t,20,t.muted);
  return frame(W,h,t,s,'Recent public pull requests');
@@ -202,14 +209,14 @@ const wrap=(str,limit)=>{let a='',lines=[];for(const word of str.split(' ')){if(
 function projectCard(t,p,i){
  const w=590,h=244;
  let s=P(0,0,w,h,t)+R(24,25,55,55,t.panel,9,t.line);
- s+=sprite(39,40,t,['spark','pulse','graph','terminal'][i%4])+T(96,48,p.name,t,28,t.ink)+T(w-27,49,p.kind,t,13,t.cyan,'end');
+ s+=sprite(39,40,t,['spark','pulse','graph','terminal'][i%4])+T(96,48,p.name,t,28,t.ink)+T(w-27,49,p.kind,t,13,t.accent,'end');
  const ls=wrap(p.description,44);ls.slice(0,3).forEach((v,j)=>s+=T(27,107+j*27,v,t,19,t.muted));
- s+=L(27,175,w-27,175,t.line)+T(27,203,cut(p.stack,44),t,16,t.ink)+T(27,228,p.status,t,15,t.green)+T(w-27,228,p.url?'View '+p.linkLabel.toLowerCase()+' ↗':'',t,15,t.cyan,'end');
+ s+=L(27,175,w-27,175,t.line)+T(27,203,cut(p.stack,44),t,16,t.ink)+T(27,228,p.status,t,15,t.status)+T(w-27,228,p.url?'View '+p.linkLabel.toLowerCase()+' ↗':'',t,15,t.accent,'end');
  return frame(w,h,t,G(s,'enter',.05*i),p.name+' — '+p.description);
 }
 function footer(t){
  let s=P(0,0,W,93,t)+T(30,38,'>_  '+config.focus,t,22,t.ink)+T(30,65,'Public snapshot '+data.updated,t,15,t.muted);
- const eq=[10,16,22,27,18];eq.forEach((h,i)=>s+=G(R(1087+i*16,63-h,10,h,i===4?t.amber:t.cyan,2),'equalizer',i*.13));
+ const eq=[10,16,22,27,18];eq.forEach((h,i)=>s+=G(R(1087+i*16,63-h,10,h,i===4?t.amber:t.accent,2),'equalizer',i*.13));
  return frame(W,93,t,s,'Research, structure, experiment, iterate');
 }
 const all={header,focus,commits,stack,stats,rhythm,spotlight,contributions:calendar,footer};

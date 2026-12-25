@@ -1,6 +1,6 @@
 # Sango profile dashboard
 
-A self-contained pixel-terminal GitHub profile. The original V2 renderer uses SVG, embedded typography, accurate brand icons, public data and motion that respects reduced-motion preferences.
+A self-contained charcoal pixel-terminal GitHub profile. The dark palette uses graphite, warm ivory and restrained amber; light mode uses warm ash with an equivalent contrast hierarchy. The original V2 renderer uses SVG, embedded typography, accurate brand icons, public data and motion that respects reduced-motion preferences.
 
 - `node profile/render.mjs` regenerates 26 displayed SVGs (both themes) plus legacy combined project previews and README.
 - `node profile/test.mjs` verifies render output, icons, embedded font, reduced motion, calendar/streak logic and escaping.

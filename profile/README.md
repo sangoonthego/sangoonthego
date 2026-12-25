@@ -1,12 +1,10 @@
 # Sango profile dashboard
 
-Original, dependency-free SVG renderer for the GitHub profile README.
+A self-contained pixel-terminal GitHub profile. The original V2 renderer uses SVG, embedded typography, accurate brand icons, public data and motion that respects reduced-motion preferences.
 
-- Edit `config.json` to customize the identity, technology tiles and projects.
-- Run `node profile/render.mjs` from the repo root to write light and dark cards and the README.
-- Run `GITHUB_TOKEN=... node profile/fetch.mjs` to refresh public data (Node 22+).
-- The daily workflow receives the repository-scoped GitHub Actions token. It does not collect private repository details.
-- Public repository count and stars are from GitHub's owned public repositories; initial snapshot language share is primary language by repository count (the first successful refresh switches to bytes). Refreshed language share is bytes from non-fork public repositories excluding this profile repository.
-- Commits are authored by the configured user in their recently pushed public repositories. Contribution counts and streaks follow the accessible GitHub calendar and may differ from the profile's native totals.
-- Unavailable data is displayed as an em dash or an explicit pending message until a successful API refresh. Existing values are retained on a partial API failure.
-- The pixel monogram is original, not copied from another profile.
+- `node profile/render.mjs` regenerates 26 displayed SVGs (both themes) plus legacy combined project previews and README.
+- `node profile/test.mjs` verifies render output, icons, embedded font, reduced motion, calendar/streak logic and escaping.
+- `GITHUB_TOKEN=... node profile/fetch.mjs` refreshes public data. The scheduled workflow runs once daily with a repository-scoped token; no private repo names or commits are collected.
+- Current visible contribution calendar was seeded from the public GitHub profile's last 365 days. The snapshot uses public GitHub search for authored commits and opened PRs/issues; the regular GraphQL refresh uses available GitHub contribution totals, which may differ. Stars and repo totals cover owned public repos. Languages use bytes across non-fork public repositories (excluding this profile repo).
+- Portrait is a fixed 40×40 sample of the owner's publicly visible GitHub avatar. See `assets/README.md` for artwork, font and icon provenance.
+- Edit `config.json` to customize content. Project cards link to verified public repositories when configured. No third-party runtime hosting or scripts in the SVGs.

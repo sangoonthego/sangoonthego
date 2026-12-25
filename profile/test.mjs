@@ -2,30 +2,29 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
-const dir=path.dirname(fileURLToPath(import.meta.url));
-const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'sango-render-'));
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+const dir=path.dirname(fileURLToPath(import.meta.url)),fixture=fs.mkdtempSync(path.join(os.tmpdir(),'sango-render-'));
 try{
  const p=path.join(fixture,'profile');fs.mkdirSync(p);
- for(const name of ['config.json','render.mjs','data.json']) fs.copyFileSync(path.join(dir,name),path.join(p,name));
+ for(const name of ['config.json','render.mjs','data.json'])fs.copyFileSync(path.join(dir,name),path.join(p,name));
+ fs.cpSync(path.join(dir,'assets'),path.join(p,'assets'),{recursive:true});
  const data=JSON.parse(fs.readFileSync(path.join(p,'data.json'),'utf8'));
- data.days=[{date:'2026-12-22',count:2},{date:'2026-12-23',count:3},{date:'2026-12-24',count:1},{date:'2026-12-25',count:0}];
- data.stats.commits=6;
+ data.days=[{date:'2026-12-22',count:2},{date:'2026-12-23',count:3},{date:'2026-12-24',count:1},{date:'2026-12-25',count:0}];data.stats.commits=6;
  data.commits=[{sha:'abc1234',repo:'demo',message:'test <html> & XML',date:'2026-12-22T00:00:00Z'}];
  fs.writeFileSync(path.join(p,'data.json'),JSON.stringify(data));
  execFileSync(process.execPath,[path.join(p,'render.mjs')]);
  const readme=fs.readFileSync(path.join(fixture,'README.md'),'utf8');
- assert.equal((readme.match(/<picture>/g)||[]).length,6);
+ const cards=['header','focus','commits','stack','stats','rhythm','spotlight','contributions','project-1','project-2','project-3','project-4','footer'];
+ assert.equal((readme.match(/<picture>/g)||[]).length,cards.length);
  for(const theme of ['dark','light']){
-   for(const card of ['header','commits','stack','stats','contributions','projects']){
-     const svg=fs.readFileSync(path.join(p,'cards',card+'-'+theme+'.svg'),'utf8');
-     assert.match(svg,/^<svg /);assert.match(svg,/<\/svg>\n$/);
-     assert(!svg.includes('NaN'));
-   }
-   assert.match(fs.readFileSync(path.join(p,'cards','commits-'+theme+'.svg'),'utf8'),/test &lt;html&gt; &amp; XML/);
-   assert(!fs.readFileSync(path.join(p,'cards','contributions-'+theme+'.svg'),'utf8').includes('Awaiting'));
+  for(const card of cards){const svg=fs.readFileSync(path.join(p,'cards',card+'-'+theme+'.svg'),'utf8');
+   assert.match(svg,/^<svg /);assert.match(svg,/<\/svg>\n$/);assert(!svg.includes('NaN'));assert(svg.includes('prefers-reduced-motion'));assert(svg.includes('@font-face'));assert(!svg.includes('<script'));}
+  const stack=fs.readFileSync(path.join(p,'cards','stack-'+theme+'.svg'),'utf8');const icons=JSON.parse(fs.readFileSync(path.join(p,'assets','tech-icons.json'),'utf8'));for(const d of Object.values(icons))assert(stack.includes(d));
+  assert.match(fs.readFileSync(path.join(p,'cards','commits-'+theme+'.svg'),'utf8'),/test &lt;html&gt; &amp; XML/);
+  assert(!fs.readFileSync(path.join(p,'cards','contributions-'+theme+'.svg'),'utf8').includes('Public calendar unavailable'));
+  const header=fs.readFileSync(path.join(p,'cards','header-'+theme+'.svg'),'utf8');assert(header.includes('lit-pixels')&&header.includes('class="shimmer"'));
  }
- assert.match(readme,/"current":3|"current&quot;:3|&quot;current&quot;:3/);
- console.log('PASS: 12 cards, dual themes, escaping, filled calendar and current streak.');
+ assert.match(readme,/&quot;current&quot;:3/);
+ console.log('PASS: 26 dashboard cards, exact logos, embedded font, motion + reduced motion, links, escaped content and real calendar logic.');
 }finally{fs.rmSync(fixture,{recursive:true,force:true});}

@@ -40,8 +40,8 @@ if(!languages.includes(null)){
  const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);const sum=sorted.reduce((n,[,bytes])=>n+bytes,0);
  const top=sorted.slice(0,5);if(sorted.length>5)top.push(['Other',sorted.slice(5).reduce((n,[,bytes])=>n+bytes,0)]);
  snapshot.languageBasis='Language bytes in own public repos';
- snapshot.languages=sum?top.map(([name,bytes])=>({name,percent:Math.round(bytes/sum*100)})):[];
- if(snapshot.languages.length)snapshot.languages[0].percent+=100-snapshot.languages.reduce((n,l)=>n+l.percent,0);
+ snapshot.languages=sum?top.map(([name,bytes])=>({name,percent:Math.round(bytes/sum*1000)/10})):[];
+ if(snapshot.languages.length)snapshot.languages[0].percent=Math.round((snapshot.languages[0].percent+100-snapshot.languages.reduce((n,l)=>n+l.percent,0))*10)/10;
 }
 try{
  const gql=await api('/graphql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:'query($login:String!){user(login:$login){contributionsCollection{totalCommitContributions totalPullRequestContributions totalIssueContributions contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}',variables:{login}})});
@@ -52,9 +52,16 @@ try{
  snapshot.stats.commits=c.totalCommitContributions;
  snapshot.stats.prs=c.totalPullRequestContributions;
  snapshot.stats.issues=c.totalIssueContributions;
+ snapshot.statsBasis='GitHub contribution API · last year';
  const days=c.contributionCalendar.weeks.flatMap(w=>w.contributionDays).map(d=>({date:d.date,count:d.contributionCount})).sort((a,b)=>a.date.localeCompare(b.date)).filter(d=>d.date<=date);
- if(days.length)snapshot.days=days.slice(-366);
+ if(days.length){snapshot.days=days.slice(-365);snapshot.calendarBasis='Public contribution calendar';}
 }catch(error){console.warn('Contribution data unavailable; preserving previous values. '+error.message);}
+try{
+ const since=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
+ const q='author:'+login+' is:pr is:public created:>='+since;
+ const prs=await api('/search/issues?q='+encodeURIComponent(q)+'&sort=updated&order=desc&per_page=8');
+ snapshot.spotlight=(prs.items??[]).filter(p=>p.repository_url?.startsWith('https://api.github.com/repos/')&&!p.repository_url.endsWith('/'+login+'/'+login)).slice(0,4).map(p=>({repo:p.repository_url.split('/repos/')[1],title:p.title,number:p.number,state:p.pull_request?.merged_at?'MERGED':p.state.toUpperCase(),url:p.html_url}));
+}catch(error){console.warn('Public PR spotlight unavailable; retaining previous snapshot. '+error.message);}
 snapshot.updated=date;
 await fs.writeFile(path.join(dir,'data.json'),JSON.stringify(snapshot,null,2)+'\n');
 console.log('Updated public profile snapshot');

@@ -1,0 +1,46 @@
+name: Update profile dashboard
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 1 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'profile/config.json'
+      - 'profile/fetch.mjs'
+      - 'profile/render.mjs'
+      - '.github/workflows/profile-dashboard.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-dashboard
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch GitHub data
+        run: node profile/fetch.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate renderer
+        run: node profile/test.mjs
+      - name: Generate dashboard
+        run: node profile/render.mjs
+      - name: Commit refreshed public assets
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md profile/data.json profile/cards/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(profile): refresh dashboard"
+            git push
+          fi

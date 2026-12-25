@@ -1,0 +1,14 @@
+{
+  "username": "sangoonthego",
+  "name": "SANGO",
+  "role": "Software Engineering • Applied AI",
+  "location": "Vietnam",
+  "focus": "Research → structure → experiment → iterate",
+  "stack": ["Flutter", "Dart", "Python", "TypeScript", "Node.js", "PyTorch"],
+  "projects": [
+    {"name":"Recut","kind":"GENERATIVE AI","description":"Creative intelligence for product storytelling and media workflows.","stack":"Python / TypeScript / ComfyUI","status":"In development","url":"https://github.com/sangoonthego/recut-research-lab","linkLabel":"Research lab"},
+    {"name":"Lumae","kind":"AI RESEARCH","description":"Exploring AI-assisted creative workflows and temporal grounding.","stack":"Python / TypeScript","status":"Research prototype","url":"https://github.com/sangoonthego/lumae","linkLabel":"Repository"},
+    {"name":"Kizuna Hub","kind":"PRODUCT ENGINEERING","description":"A workspace for founders, mentors and evidence-driven progress.","stack":"Next.js / TypeScript","status":"Project","url":null},
+    {"name":"EasyDict","kind":"MOBILE ENGINEERING","description":"Japanese language dictionary and vocabulary learning project.","stack":"Flutter / Dart","status":"Project","url":"https://github.com/sangoonthego/easydict","linkLabel":"Repository"}
+  ]
+}

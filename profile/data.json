@@ -1,0 +1,76 @@
+{
+  "updated": "2026-12-25",
+  "commits": [
+    {
+      "sha": "0dcb49a",
+      "repo": "cifaker",
+      "message": "feat(frontend): support SCRATCH_B00 default model, research comparison metrics, and updated tests",
+      "date": "2026-12-11T07:12:01Z"
+    },
+    {
+      "sha": "9f134e5",
+      "repo": "cifaker",
+      "message": "feat(backend): register ResNet50 SCRATCH_B00 default model, parameter checks, and research metrics",
+      "date": "2026-12-11T07:12:01Z"
+    },
+    {
+      "sha": "46e078f",
+      "repo": "lumae",
+      "message": "Merge pull request #5 from sangoonthego/feat/ui_v1",
+      "date": "2026-12-04T11:24:39Z"
+    },
+    {
+      "sha": "a7c4500",
+      "repo": "lumae",
+      "message": "docs(engineering): add V5.2 backend architecture consolidation and migration report",
+      "date": "2026-12-04T11:23:26Z"
+    },
+    {
+      "sha": "f59d6eb",
+      "repo": "recut-research-lab",
+      "message": "Merge pull request #1 from sangoonthego/feat/baseline_comparison",
+      "date": "2026-11-26T16:17:08Z"
+    },
+    {
+      "sha": "1e9a9b1",
+      "repo": "recut-research-lab",
+      "message": "feat(semantic): implement RQ2 lexical interaction and semantic embedding study",
+      "date": "2026-11-26T05:39:41Z"
+    }
+  ],
+  "stats": {
+    "commits": null,
+    "prs": 84,
+    "issues": 0,
+    "stars": 12,
+    "repositories": 24
+  },
+  "languages": [
+    {
+      "name": "Python",
+      "percent": 30
+    },
+    {
+      "name": "Jupyter Notebook",
+      "percent": 21
+    },
+    {
+      "name": "TypeScript",
+      "percent": 21
+    },
+    {
+      "name": "JavaScript",
+      "percent": 14
+    },
+    {
+      "name": "Dart",
+      "percent": 7
+    },
+    {
+      "name": "Other",
+      "percent": 7
+    }
+  ],
+  "days": null,
+  "languageBasis": "Primary language by repo count"
+}
